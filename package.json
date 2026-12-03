@@ -1,0 +1,10 @@
+{
+  "name": "isochrone-maps",
+  "private": true,
+  "type": "module",
+  "description": "Static web app that draws travel-time isochrones with the Google Maps Isochrones API.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "python3 -m http.server 8000"
+  }
+}

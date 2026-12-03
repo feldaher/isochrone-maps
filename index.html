@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Isochrone Maps: how far can you travel?</title>
+  <meta name="description" content="Draw travel-time areas (isochrones) for driving, walking, cycling and two-wheelers from any location." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inder&family=Inria+Sans:ital,wght@0,300;0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+  <!-- Generated at deploy time from the GOOGLE_MAPS_API_KEY secret; absent locally unless you create it. -->
+  <script src="config.js" onerror="void 0"></script>
+</head>
+<body>
+  <main class="layout">
+    <aside class="panel" aria-label="Isochrone controls">
+      <header>
+        <p class="label">Travel-time explorer</p>
+        <h1>Isochrone Maps</h1>
+        <p class="lede">Pick a place, choose how you travel, and see how far you can get in a set time.</p>
+      </header>
+
+      <section class="group" aria-labelledby="loc-h">
+        <h2 id="loc-h" class="label">1 · Location</h2>
+        <form id="search-form" class="row" role="search">
+          <label for="search" class="sr-only">Search for an address or place</label>
+          <input id="search" type="search" placeholder="Address or place" autocomplete="off" />
+          <button type="submit" class="btn btn-secondary">Find</button>
+        </form>
+        <button id="locate" type="button" class="btn btn-ghost btn-block">
+          <span class="material-dot" aria-hidden="true"></span> Use my current location
+        </button>
+        <p class="hint">Or click the map, or drag the pin.</p>
+        <p id="coords" class="mono" aria-live="polite">No location set</p>
+      </section>
+
+      <section class="group" aria-labelledby="mode-h">
+        <h2 id="mode-h" class="label">2 · Travel modes</h2>
+        <div id="modes" class="chips" role="group" aria-labelledby="mode-h"></div>
+      </section>
+
+      <section class="group" aria-labelledby="time-h">
+        <h2 id="time-h" class="label">3 · Travel time</h2>
+        <label for="minutes" class="field-label">Minutes, comma-separated (1–120)</label>
+        <input id="minutes" type="text" inputmode="numeric" value="10, 20, 30" />
+        <fieldset class="seg">
+          <legend class="field-label">Direction</legend>
+          <label><input type="radio" name="direction" value="FROM" checked /> From this place</label>
+          <label><input type="radio" name="direction" value="TO" /> To this place</label>
+        </fieldset>
+      </section>
+
+      <button id="draw" type="button" class="btn btn-primary btn-block" disabled>Draw isochrones</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="legend" class="legend" aria-label="Legend" hidden></section>
+
+      <footer class="foot">
+        <button id="change-key" type="button" class="linkish">Change API key</button>
+        <span aria-hidden="true">·</span>
+        <a href="https://developers.google.com/maps/documentation/isochrones/create-isochrone" target="_blank" rel="noopener">Google Isochrones API</a>
+      </footer>
+    </aside>
+
+    <div id="map" class="map" role="region" aria-label="Map"></div>
+  </main>
+
+  <dialog id="key-dialog" aria-labelledby="key-title">
+    <form method="dialog" id="key-form">
+      <h2 id="key-title">Google Maps API key</h2>
+      <p>This site has no key configured. Paste your own key to use it. The key is saved only in this browser.</p>
+      <p class="hint">The key needs the <b>Maps JavaScript API</b>, <b>Geocoding API</b> and <b>Isochrones API</b> enabled.</p>
+      <label for="key-input" class="field-label">API key</label>
+      <input id="key-input" type="password" autocomplete="off" required />
+      <div class="row end">
+        <button type="submit" class="btn btn-primary">Save and load map</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
