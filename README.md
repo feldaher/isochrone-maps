@@ -2,7 +2,7 @@
 
 A small static web app that draws **isochrones**: the area you can reach from (or to) a place within a set travel time. You can draw several travel modes at once and compare them.
 
-**Live:** https://feldaher.github.io/isochrone-maps/
+**Live:** 
 
 - Set a location by searching an address, using your current location, clicking the map, or dragging the pin.
 - Pick one or more modes: Drive, Walk, Bicycle, Two-wheeler.
