@@ -1,5 +1,6 @@
 // UI: map, location picking, controls, rendering. API shapes live in isochrone.js.
 import { MODES, parseMinutes, planRequests, fetchIsochrone } from "./isochrone.js";
+import { bandColor } from "./colors.js";
 
 const KEY_STORAGE = "isochrone-maps.apiKey";
 const DEFAULT_CENTER = { lat: 48.8566, lng: 2.3522 }; // Paris, until the user picks a place
@@ -94,15 +95,14 @@ function clearLayers() {
   state.layers = [];
 }
 
-function addLayer(fc, { mode, minutes }, maxMinutes) {
-  const color = MODES.find((m) => m.id === mode).color;
+function addLayer(fc, { mode, minutes }, allMinutes) {
+  // Mode = hue; time = lightness (shortest darkest). Shorter bands are drawn last, on top.
+  const color = bandColor(MODES.find((m) => m.id === mode).color, minutes, allMinutes);
   const layer = new google.maps.Data({ map: state.map });
   layer.addGeoJson(fc);
-  // Shorter times are drawn on top with a slightly stronger fill.
-  const weight = 1 - minutes / (maxMinutes * 1.6);
   layer.setStyle({
-    fillColor: color, fillOpacity: 0.08 + 0.14 * weight,
-    strokeColor: color, strokeOpacity: 0.9, strokeWeight: 2, clickable: false,
+    fillColor: color, fillOpacity: 0.4,
+    strokeColor: color, strokeOpacity: 1, strokeWeight: 2.5, clickable: false,
   });
   layer.mode = mode;
   state.layers.push(layer);
@@ -117,18 +117,20 @@ function fitToLayers() {
   if (!bounds.isEmpty()) state.map.fitBounds(bounds, 40);
 }
 
-function renderLegend(drawn) {
+function renderLegend(drawn, allMinutes) {
   const el = $("legend");
   const byMode = new Map();
   for (const q of drawn) byMode.set(q.mode, [...(byMode.get(q.mode) || []), q.minutes]);
-  el.innerHTML = `<p class="label">Legend</p>`;
+  el.innerHTML = `<p class="label">Legend</p><p class="legend-note">Darker shade = shorter travel time.</p>`;
   for (const [mode, times] of byMode) {
     const m = MODES.find((x) => x.id === mode);
     const row = document.createElement("label");
     row.className = "legend-row";
+    const steps = times.sort((a, b) => a - b).map((t) =>
+      `<span class="step"><span class="swatch" style="background:${bandColor(m.color, t, allMinutes)}"></span>${t}</span>`).join("");
     row.innerHTML = `<input type="checkbox" checked aria-label="Show ${m.label}"/>
-      <span class="swatch" style="background:${m.color}"></span>${m.label}
-      <span class="times">${times.sort((a, b) => a - b).join(" / ")} min</span>`;
+      <span class="mode-name">${m.label}</span>
+      <span class="times">${steps}<span class="unit">min</span></span>`;
     row.querySelector("input").onchange = (e) =>
       state.layers.filter((l) => l.mode === mode).forEach((l) => l.setMap(e.target.checked ? state.map : null));
     el.append(row);
@@ -150,13 +152,12 @@ async function draw() {
   clearLayers();
 
   const results = await Promise.allSettled(plan.map((q) => fetchIsochrone(q, state.apiKey)));
-  const maxMinutes = Math.max(...minutes);
   const drawn = [], errors = [];
   results.forEach((r, i) => {
-    if (r.status === "fulfilled") { addLayer(r.value, plan[i], maxMinutes); drawn.push(plan[i]); }
+    if (r.status === "fulfilled") { addLayer(r.value, plan[i], minutes); drawn.push(plan[i]); }
     else errors.push(r.reason?.message || String(r.reason));
   });
-  renderLegend(drawn);
+  renderLegend(drawn, minutes);
   fitToLayers();
   btn.disabled = false;
 
