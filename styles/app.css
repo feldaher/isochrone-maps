@@ -122,3 +122,8 @@ dialog h2 { font: 400 var(--type-h-xs)/var(--lh-h-xs) var(--font-heading); }
   .map { order: -1; min-height: 55dvh; }
   .panel { border-right: 0; border-top: 1px solid var(--color-border); }
 }
+
+/* Duration filter in the legend */
+.time-filter { border: 0; padding: 0; margin: 0 0 var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.time-filter legend { padding: 0; margin-bottom: var(--space-1); }
+.chip-sm { padding: 2px var(--space-2); font: var(--type-caption) var(--font-mono); }

@@ -1,12 +1,13 @@
 // UI: map, location picking, controls, rendering. API shapes live in isochrone.js.
 import { MODES, parseMinutes, planRequests, fetchIsochrone } from "./isochrone.js";
 import { bandColor } from "./colors.js";
+import { isVisible, toggle } from "./view.js";
 
 const KEY_STORAGE = "isochrone-maps.apiKey";
 const DEFAULT_CENTER = { lat: 48.8566, lng: 2.3522 }; // Paris, until the user picks a place
 const $ = (id) => document.getElementById(id);
 
-const state = { map: null, marker: null, geocoder: null, origin: null, layers: [] };
+const state = { map: null, marker: null, geocoder: null, origin: null, layers: [], hiddenModes: new Set(), hiddenTimes: new Set() };
 
 // ── API key ──────────────────────────────────────────────
 function configuredKey() {
@@ -93,6 +94,14 @@ const selectedDirection = () => document.querySelector('input[name="direction"]:
 function clearLayers() {
   for (const layer of state.layers) layer.setMap(null);
   state.layers = [];
+  state.hiddenModes = new Set();
+  state.hiddenTimes = new Set();
+}
+
+function applyVisibility() {
+  for (const layer of state.layers) {
+    layer.setMap(isVisible(layer, state.hiddenModes, state.hiddenTimes) ? state.map : null);
+  }
 }
 
 function addLayer(fc, { mode, minutes }, allMinutes) {
@@ -105,6 +114,7 @@ function addLayer(fc, { mode, minutes }, allMinutes) {
     strokeColor: color, strokeOpacity: 1, strokeWeight: 2.5, clickable: false,
   });
   layer.mode = mode;
+  layer.minutes = minutes;
   state.layers.push(layer);
   return layer;
 }
@@ -121,7 +131,25 @@ function renderLegend(drawn, allMinutes) {
   const el = $("legend");
   const byMode = new Map();
   for (const q of drawn) byMode.set(q.mode, [...(byMode.get(q.mode) || []), q.minutes]);
-  el.innerHTML = `<p class="label">Legend</p><p class="legend-note">Darker shade = shorter travel time.</p>`;
+  el.innerHTML = `<p class="label">Legend</p><p class="legend-note">Darker shade = shorter travel time. Uncheck a mode or a duration to hide it.</p>`;
+
+  // Duration filter: one checkbox per drawn time, applies to every mode.
+  const drawnTimes = [...new Set(drawn.map((q) => q.minutes))].sort((a, b) => a - b);
+  const timeBox = document.createElement("fieldset");
+  timeBox.className = "time-filter";
+  timeBox.innerHTML = `<legend class="field-label">Durations shown</legend>`;
+  for (const t of drawnTimes) {
+    const lab = document.createElement("label");
+    lab.className = "chip chip-sm";
+    lab.innerHTML = `<input type="checkbox" checked value="${t}"/>${t} min`;
+    lab.querySelector("input").onchange = (e) => {
+      state.hiddenTimes = toggle(state.hiddenTimes, t, e.target.checked);
+      applyVisibility();
+    };
+    timeBox.append(lab);
+  }
+  el.append(timeBox);
+
   for (const [mode, times] of byMode) {
     const m = MODES.find((x) => x.id === mode);
     const row = document.createElement("label");
@@ -131,8 +159,10 @@ function renderLegend(drawn, allMinutes) {
     row.innerHTML = `<input type="checkbox" checked aria-label="Show ${m.label}"/>
       <span class="mode-name">${m.label}</span>
       <span class="times">${steps}<span class="unit">min</span></span>`;
-    row.querySelector("input").onchange = (e) =>
-      state.layers.filter((l) => l.mode === mode).forEach((l) => l.setMap(e.target.checked ? state.map : null));
+    row.querySelector("input").onchange = (e) => {
+      state.hiddenModes = toggle(state.hiddenModes, mode, e.target.checked);
+      applyVisibility();
+    };
     el.append(row);
   }
   el.hidden = drawn.length === 0;
