@@ -78,6 +78,13 @@ test("toFeatureCollection accepts every GeoJSON form the API might return", () =
   }
 });
 
+test("toFeatureCollection handles the live API shape: a bare MultiPolygon (observed 2026-12-03)", () => {
+  const multi = { type: "MultiPolygon", coordinates: [[[[2.351, 48.856], [2.352, 48.855], [2.353, 48.856], [2.351, 48.856]]]] };
+  const out = toFeatureCollection({ isochrone: { geoJson: multi } });
+  assert.equal(out.features.length, 1);
+  assert.equal(out.features[0].geometry.type, "MultiPolygon");
+});
+
 test("toFeatureCollection fails loudly on an empty response", () => {
   assert.throws(() => toFeatureCollection({}), /no isochrone/i);
 });
